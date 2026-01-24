@@ -1,0 +1,172 @@
+openapi: 3.0.3
+info:
+  title: Fleet Software Update Orchestrator API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /campaigns:
+    post:
+      summary: Create a campaign
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+      responses:
+        '201':
+          description: Campaign created
+  /campaigns/{campaignId}:
+    get:
+      summary: Get campaign
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      responses:
+        '200':
+          description: Campaign details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+  /campaigns/{campaignId}/start:
+    post:
+      summary: Start campaign rollout
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Campaign status updated
+  /campaigns/{campaignId}/pause:
+    post:
+      summary: Pause campaign rollout
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Campaign paused
+  /campaigns/{campaignId}/resume:
+    post:
+      summary: Resume campaign rollout
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Campaign resumed
+  /campaigns/{campaignId}/abort:
+    post:
+      summary: Abort campaign rollout
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Campaign aborted
+  /campaigns/{campaignId}/rollback:
+    post:
+      summary: Trigger rollback
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Rollback started
+  /campaigns/{campaignId}/devices:
+    get:
+      summary: List device status in campaign
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Device rollout state list
+  /devices/{deviceId}/update-history:
+    get:
+      summary: Device update history
+      parameters:
+        - in: path
+          name: deviceId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Historical update events for device
+components:
+  parameters:
+    CampaignId:
+      in: path
+      name: campaignId
+      required: true
+      schema:
+        type: string
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateCampaignRequest:
+      type: object
+      required: [id, name, desiredVersion, targeting, wavePolicy, rollbackPolicy]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        desiredVersion:
+          type: string
+        targeting:
+          type: object
+          required: [models, regions, currentVersion]
+          properties:
+            models:
+              type: array
+              items: { type: string }
+            regions:
+              type: array
+              items: { type: string }
+            currentVersion:
+              type: string
+        wavePolicy:
+          type: object
+          required: [percentages, minSoakTime]
+          properties:
+            percentages:
+              type: array
+              items: { type: integer, minimum: 1, maximum: 100 }
+            minSoakTime:
+              type: string
+              description: Duration string e.g. 5m
+        rollbackPolicy:
+          type: object
+          required: [criticalFailureRate, failureDenylist, cohortOnly]
+          properties:
+            criticalFailureRate:
+              type: number
+              format: float
+            failureDenylist:
+              type: array
+              items: { type: string }
+            cohortOnly:
+              type: boolean
+    Campaign:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        desiredVersion: { type: string }
+        status: { type: string }
